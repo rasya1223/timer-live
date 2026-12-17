@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Kontrol Timer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+         justify-content: center; gap: 18px; background: #111; color: #fff; font-family: "Segoe UI", Arial, sans-serif; }
+  #waktu { font-size: 64px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #status { font-size: 22px; opacity: .85; }
+  button { font-size: 26px; font-weight: 700; padding: 18px 48px; border: 0; border-radius: 14px; cursor: pointer; color: #fff; }
+  .jeda { background: #d9534f; } .lanjut { background: #2e9e5b; }
+  button:disabled { opacity: .5; }
+</style>
+</head>
+<body>
+<div id="waktu">00:00:00</div>
+<div id="status">Memuat...</div>
+<button id="tombol" disabled>...</button>
+<script>
+  // GANTI dengan URL Web App dari Apps Script (yang berakhiran /exec)
+  var API_URL = "GANTI_DENGAN_URL_APPS_SCRIPT";
+
+  var base = { running: true, elapsed: 0, localAt: Date.now() };
+  var el = document.getElementById("waktu"), st = document.getElementById("status"), btn = document.getElementById("tombol");
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function fmt(ms) {
+    var t = Math.floor(ms / 1000);
+    return pad(Math.floor(t / 3600)) + ":" + pad(Math.floor((t % 3600) / 60)) + ":" + pad(t % 60);
+  }
+  function tick() {
+    var ms = base.elapsed + (base.running ? Date.now() - base.localAt : 0);
+    el.textContent = fmt(Math.max(0, ms));
+  }
+  function render() {
+    st.textContent = base.running ? "Status: BERJALAN" : "Status: JEDA";
+    btn.textContent = base.running ? "⏸ JEDA" : "▶ LANJUT";
+    btn.className = base.running ? "jeda" : "lanjut";
+    btn.disabled = false;
+  }
+  function call(action) {
+    btn.disabled = true;
+    return fetch(API_URL + "?action=" + action, { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { base = { running: d.running, elapsed: d.elapsed, localAt: Date.now() }; render(); tick(); })
+      .catch(function () { st.textContent = "Gagal terhubung, coba lagi"; btn.disabled = false; });
+  }
+  btn.onclick = function () {
+    if (base.running && !confirm("Yakin mau JEDA timer?")) return;
+    call(base.running ? "pause" : "resume");
+  };
+  call("status");
+  setInterval(tick, 250);
+  setInterval(function () { call("status"); }, 30000);
+</script>
+</body>
+</html>

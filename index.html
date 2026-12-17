@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Overlay Timer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  #box { position: relative; box-sizing: border-box; width: 100vw; height: 25vw;
+         background: #fff; border: 1px solid #e6e6e6;
+         display: flex; flex-direction: column; align-items: center; justify-content: center;
+         font-family: Helvetica, Arial, sans-serif; }
+  #judul { font-size: 3.4vw; font-weight: 700; color: #3b5998; text-transform: uppercase;
+           letter-spacing: .15vw; text-align: center; line-height: 1.2; }
+  #row { display: flex; align-items: flex-start; justify-content: center; }
+  .g { display: flex; flex-direction: column; align-items: center; padding: 0 .8vw; }
+  .n, .sep { font-size: 12.5vw; line-height: 1.1; color: #000; font-variant-numeric: tabular-nums; }
+  .sep { padding: 0 .2vw; }
+  #n3 { color: #dc0000; }
+  .l { font-size: 2.6vw; color: #000000; letter-spacing: .1vw; }
+  #status { position: absolute; right: 1.5vw; bottom: 1vw; font-size: 2.2vw; font-weight: 700; color: #000; }
+</style>
+</head>
+<body>
+<div id="box">
+  <div id="judul">SOLO MENUJU IMMORTAL</div>
+  <div id="row">
+    <div class="g"><div class="n" id="n0">0</div><div class="l">HARI</div></div>
+    <div class="sep">:</div>
+    <div class="g"><div class="n" id="n1">00</div><div class="l">JAM</div></div>
+    <div class="sep">:</div>
+    <div class="g"><div class="n" id="n2">00</div><div class="l">MENIT</div></div>
+    <div class="sep">:</div>
+    <div class="g"><div class="n" id="n3">00</div><div class="l">DETIK</div></div>
+  </div>
+  <div id="status"></div>
+</div>
+<script>
+  // GANTI dengan URL Web App dari Apps Script (yang berakhiran /exec)
+  var API_URL = "https://script.google.com/macros/s/AKfycbyV9bS8Q7E0RW2u1ngXg8VI6KqkCa8txg0os7WxTMWEbqOhrbDz8JTyADx9UFOfjVcx/exec";
+
+  var q = new URLSearchParams(location.search);
+  if (q.get("judul") !== null) document.getElementById("judul").textContent = q.get("judul");
+
+  var base = { running: true, elapsed: 0, localAt: Date.now() };
+  var els = [0, 1, 2, 3].map(function (i) { return document.getElementById("n" + i); });
+  var st = document.getElementById("status");
+  var last = ["", "", "", ""];
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function put(i, v) { if (last[i] !== v) { last[i] = v; els[i].textContent = v; } }
+
+  function tick() {
+    var ms = base.elapsed + (base.running ? Date.now() - base.localAt : 0);
+    var t = Math.max(0, Math.floor(ms / 1000));
+    put(0, String(Math.floor(t / 86400)));
+    put(1, pad(Math.floor((t % 86400) / 3600)));
+    put(2, pad(Math.floor((t % 3600) / 60)));
+    put(3, pad(t % 60));
+    st.textContent = base.running ? "" : "JEDA";
+  }
+  function sync() {
+    fetch(API_URL + "?action=status", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { base = { running: d.running, elapsed: d.elapsed, localAt: Date.now() }; tick(); })
+      .catch(function () {});
+  }
+  tick(); sync();
+  setInterval(tick, 250);
+  setInterval(sync, 30000);
+</script>
+</body>
+</html>
